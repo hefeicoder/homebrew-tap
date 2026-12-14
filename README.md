@@ -19,8 +19,6 @@ brew upgrade hefeicoder/tap/osx-stats-nano
 
 To remove the app, run `brew uninstall hefeicoder/tap/osx-stats-nano`. Your configuration file stays in place.
 
-Already installed through `hefeicoder/nano`? Keep using `brew upgrade hefeicoder/nano/osx-stats-nano`. Both taps follow the same releases. You only need one.
-
 ## Distribution
 
 [hefeicoder/osx_stats_nano](https://github.com/hefeicoder/osx_stats_nano) is the home of the app’s [source](https://github.com/hefeicoder/osx_stats_nano/tree/main/Sources), [releases](https://github.com/hefeicoder/osx_stats_nano/releases) and [issues](https://github.com/hefeicoder/osx_stats_nano/issues). This repository only distributes its Homebrew formula.
