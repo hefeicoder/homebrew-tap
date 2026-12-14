@@ -22,7 +22,3 @@ To remove the app, run `brew uninstall hefeicoder/tap/osx-stats-nano`. Your conf
 ## Distribution
 
 [hefeicoder/osx_stats_nano](https://github.com/hefeicoder/osx_stats_nano) is the home of the app’s [source](https://github.com/hefeicoder/osx_stats_nano/tree/main/Sources), [releases](https://github.com/hefeicoder/osx_stats_nano/releases) and [issues](https://github.com/hefeicoder/osx_stats_nano/issues). This repository only distributes its Homebrew formula.
-
-Each successful Nano release triggers the [publish workflow](https://github.com/hefeicoder/homebrew-tap/actions/workflows/nano.yml) immediately. As a fallback, the workflow also checks for updates once a day at 08:23 UTC. It verifies the latest release tag, source checksum and formula against the tagged source before copying the formula. A fresh macOS runner tests the public install command after each update.
-
-Maintainers can run the workflow manually for immediate distribution. If GitHub pauses scheduled runs after [60 days of inactivity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows), re-enable the workflow and run it once.
