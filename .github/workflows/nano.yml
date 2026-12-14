@@ -1,0 +1,78 @@
+name: Publish and test Nano
+
+on:
+  push:
+    branches: [main]
+    paths: [Formula/osx-stats-nano.rb, .github/workflows/nano.yml]
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-nano
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'hefeicoder/homebrew-tap' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      updated: ${{ steps.publish.outputs.updated }}
+    steps:
+      - name: Mirror the published release formula
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          upstream=hefeicoder/osx_stats_nano
+          formula=Formula/osx-stats-nano.rb
+          raw='Accept: application/vnd.github.raw+json'
+          gh api -H "$raw" "repos/$upstream/contents/$formula?ref=main" > release.rb
+          gh api -H "$raw" "repos/$GITHUB_REPOSITORY/contents/$formula?ref=main" > current.rb
+          if cmp -s release.rb current.rb; then
+            echo "The tap already matches the source repository."
+            exit 0
+          fi
+
+          # Only publish the latest stable release. Never execute upstream Ruby in this job.
+          tag=$(gh api "repos/$upstream/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          url="https://github.com/$upstream/archive/refs/tags/$tag.tar.gz"
+          grep -Fx "  url \"$url\"" release.rb
+          curl --fail --silent --show-error --location --retry 3 "$url" -o source.tar.gz
+          digest=$(sha256sum source.tar.gz | cut -d ' ' -f1)
+          grep -Fx "  sha256 \"$digest\"" release.rb
+
+          # The app's release job changes just the two pins after tagging the tested source.
+          gh api -H "$raw" "repos/$upstream/contents/$formula?ref=$tag" > tagged.rb
+          sed -e "s|^  url .*|  url \"$url\"|" -e "s|^  sha256 .*|  sha256 \"$digest\"|" tagged.rb | cmp - release.rb
+
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$formula" \
+            -f branch=main -f sha="$(git hash-object current.rb)" \
+            -f message="Distribute OSX Stats Nano $tag" \
+            -f content="$(base64 -w0 release.rb)" --silent
+          echo "updated=true" >> "$GITHUB_OUTPUT"
+
+  install:
+    needs: sync
+    if: github.event_name != 'schedule' || needs.sync.outputs.updated == 'true'
+    runs-on: macos-26
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Install from the public tap on a fresh Mac
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          brew install hefeicoder/tap/osx-stats-nano
+          brew test hefeicoder/tap/osx-stats-nano
+          test -x "$(command -v osx-stats-nano)"
